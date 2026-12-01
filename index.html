@@ -4,464 +4,238 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>رحلة في عالم الديدان</title>
+<title>عالم الديدان والدوارات</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#04141e;color:white;font-family:Tahoma,Arial;overflow:hidden}
-video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
-video{z-index:0}
-canvas{z-index:1}
-#intro{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px;background:radial-gradient(ellipse at top,#175b69,#04141e 75%)}
-h1{font-size:34px;line-height:1.6}
-h2{color:#8af9df;margin:10px 0}
-p{line-height:1.9}
-button{border:1px solid #76e8d8;background:#103f49;color:white;padding:14px 20px;border-radius:15px;font:inherit;cursor:pointer}
-#start{background:#087e77;font-size:20px;padding:18px 30px}
-#top{position:fixed;top:12px;left:12px;right:12px;z-index:3;background:#031722dd;padding:15px;border-radius:18px;backdrop-filter:blur(12px)}
-#panel{position:fixed;bottom:12px;left:12px;right:12px;z-index:3;background:#031722e8;padding:16px;border-radius:22px;border:1px solid #5bb9b7;backdrop-filter:blur(14px)}
-#description{font-size:15px;margin:8px 0}
-#controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-#controls button{padding:9px 15px}
-#progress{height:5px;background:#294953;border-radius:8px;overflow:hidden}
-#bar{height:100%;background:#6df3d0;width:0%;transition:width .5s}
-#counter{font-size:12px;color:#a6dfdc}
-#label{position:fixed;top:32%;left:50%;transform:translateX(-50%);z-index:2;color:white;background:#092c3ddd;padding:8px 16px;border-radius:30px;pointer-events:none;white-space:nowrap}
-#message{color:#ffce95}
+body{margin:0;background:#071c29;color:white;font-family:Arial,Tahoma}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#intro{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at top,#196b75,#071c29);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:10px;gap:8px}
+header,footer{background:#071c29ed;padding:12px;border-radius:18px;border:1px solid #7be7d377}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+h1{font-size:30px;line-height:1.6}
+h2{font-size:19px;color:#91ffe0;margin:6px 0}
+p{font-size:14px;line-height:1.8;margin:7px 0}
+button{background:#146f72;color:white;border:1px solid #8fffe0;border-radius:12px;padding:11px 15px;font:inherit}
+#start{font-size:20px;padding:18px 28px}
+#controls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#controls button{font-size:12px}
+#description{max-height:24vh;overflow:auto}
+#label{position:absolute;top:8px;width:100%;text-align:center;text-shadow:0 2px 5px black;pointer-events:none}
+#progress{height:5px;background:#34515b;border-radius:8px;overflow:hidden}
+#bar{height:100%;background:#77ffda;transition:width .4s}
+#counter,#sound{font-size:12px;color:#b1e4df}
+#message{color:#ffcf9a}
 .hidden{display:none!important}
 </style>
 </head>
 <body>
-
-<video id="camera" autoplay muted playsinline></video>
-
+<video id="video" autoplay muted playsinline></video>
 <div id="intro">
 <p>مختبر الأحياء التفاعلي</p>
 <h1>رحلة في عالم<br>الديدان الأسطوانية والدوارات</h1>
-<p>استكشف تركيب الجسم والأجهزة الداخلية وتنوع الديدان في رحلة تعليمية متسلسلة.</p>
-<button id="start">ابدأ رحلة الاستكشاف</button>
-<p>يتطلب العرض تشغيل الكاميرا الخلفية.</p>
+<p>استكشاف ثلاثي الأبعاد وتشريح وشرح صوتي متسلسل</p>
+<button id="start">ابدأ الرحلة التعليمية</button>
+<p>تشغيل الكاميرا إلزامي</p>
 <p id="message"></p>
 </div>
-
-<div id="top" class="hidden">
+<div id="app" class="hidden">
+<header>
 <div id="counter"></div>
 <h2 id="chapter"></h2>
 <div id="progress"><div id="bar"></div></div>
-</div>
-
-<div id="label" class="hidden"></div>
-
-<div id="panel" class="hidden">
+</header>
+<div id="stage"><div id="label"></div></div>
+<footer>
 <h2 id="heading"></h2>
 <p id="description"></p>
+<p id="sound"></p>
 <div id="controls">
 <button id="prev">السابق</button>
-<button id="pause">إيقاف مؤقت</button>
-<button id="repeat">إعادة</button>
+<button id="pause">إيقاف</button>
+<button id="repeat">إعادة الصوت</button>
 <button id="next">التالي</button>
 </div>
+</footer>
 </div>
-
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const $ = id => document.getElementById(id);
-
-const lessons = [
-{
-chapter:'الديدان الأسطوانية',
-title:'تركيب الجسم',
-model:'round',
-focus:'body',
-text:'تنتمي الديدان الأسطوانية إلى شعبة النيماتود. أجسامها أسطوانية غير مقسمة ومدببة الطرفين، ولها تناظر جانبي. يبلغ طول معظمها نحو مليمتر واحد، وقد يصل طول بعضها إلى تسعة أمتار. ولها تجويف جسمي كاذب.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'التجويف الجسمي',
-model:'round',
-focus:'cavity',
-text:'تحتوي الديدان الأسطوانية على تجويف جسمي كاذب مملوء بسائل، يعمل مع العضلات على دعم الجسم، ويسمى الهيكل الدعامي المائي.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'التغذي والهضم',
-model:'round',
-focus:'digestive',
-text:'للديدان الأسطوانية قناة هضمية ذات فتحتين. يدخل الغذاء عن طريق الفم، ويمر في القناة الهضمية، وتخرج الفضلات غير المهضومة عن طريق فتحة الشرج.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'الدوران والتنفس',
-model:'round',
-focus:'diffusion',
-text:'ليس للديدان الأسطوانية جهاز دوران أو جهاز تنفس متخصص. وتعتمد على عملية الانتشار في تبادل الغازات ونقل المواد.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'الإخراج',
-model:'round',
-focus:'excretion',
-text:'تتخلص الديدان الأسطوانية من الفضلات الأيضية بواسطة تراكيب إخراجية تساعد على إخراج الفضلات وتنظيم الماء داخل الجسم.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'الاستجابة للمثيرات',
-model:'round',
-focus:'nerves',
-text:'تمتلك الديدان الأسطوانية جهازا عصبيا يساعدها على الاستجابة للمثيرات، ومنها اللمس والمواد الكيميائية. وتستطيع بعض أنواعها التمييز بين الضوء والظلام.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'الحركة',
-model:'round',
-focus:'movement',
-text:'تتحرك الديدان الأسطوانية حركة منجلية نتيجة انقباض العضلات الطولية وانبساطها، وتعمل العضلات مع السائل الموجود في التجويف الجسمي الكاذب على إحداث الحركة.'
-},
-{
-chapter:'الديدان الأسطوانية',
-title:'التكاثر',
-model:'round',
-focus:'reproduction',
-text:'تتكاثر الديدان الأسطوانية جنسيا، ويحدث الإخصاب داخل جسم الأنثى في الأنواع الحرة. وتفقس البيوض عن يرقات تنمو حتى تصبح ديدانا بالغة.'
-},
-{
-chapter:'تنوع الديدان الأسطوانية',
-title:'الديدان الشعرية',
-model:'trichinella',
-focus:'body',
-text:'تسبب الديدان الشعرية مرض داء الشعرينات. تنتقل العدوى عند تناول لحوم مصابة غير مطهية جيدا. وتستقر اليرقات في العضلات، حيث تظهر ملتفة حول نفسها.'
-},
-{
-chapter:'تنوع الديدان الأسطوانية',
-title:'الديدان الخطافية',
-model:'hook',
-focus:'mouth',
-text:'تتميز الديدان الخطافية بمقدمة جسمها المنحنية. تخترق يرقاتها جلد الإنسان، وتنتقل إلى الأمعاء، حيث تتغذى الديدان البالغة على الدم، وقد تسبب فقر الدم.'
-},
-{
-chapter:'تنوع الديدان الأسطوانية',
-title:'ديدان الإسكارس',
-model:'ascaris',
-focus:'body',
-text:'تعيش ديدان الإسكارس البالغة في أمعاء الإنسان. وتنتقل العدوى عند ابتلاع البيوض الموجودة في الطعام أو التربة الملوثة. وتختلف الذكور عن الإناث في الحجم وشكل نهاية الجسم.'
-},
-{
-chapter:'تنوع الديدان الأسطوانية',
-title:'الديدان الدبوسية',
-model:'pin',
-focus:'body',
-text:'الديدان الدبوسية ديدان صغيرة ذات نهايات مدببة. تنتقل العدوى عن طريق ابتلاع البيوض. وتضع الإناث بيوضها حول فتحة الشرج، مما يسبب الحكة.'
-},
-{
-chapter:'تنوع الديدان الأسطوانية',
-title:'الديدان الفيلارية',
-model:'filaria',
-focus:'body',
-text:'الديدان الفيلارية ديدان رفيعة تشبه الخيوط. تنقل الحشرات بعض أنواعها إلى الإنسان. وقد تصيب الأوعية اللمفية وتسبب مرض داء الفيل.'
-},
-{
-chapter:'الدوارات – العجليات',
-title:'الخصائص العامة',
-model:'rotifer',
-focus:'body',
-text:'الدوارات حيوانات صغيرة يتراوح طولها بين عُشر ونصف مليمتر. تعيش معظم أنواعها في المياه العذبة، ولها تناظر جانبي وتجويف جسمي كاذب.'
-},
-{
-chapter:'الدوارات – العجليات',
-title:'الحركة والتغذية',
-model:'rotifer',
-focus:'cilia',
-text:'توجد في مقدمة جسم الدوارات حلقتان من الأهداب. وتساعد حركة الأهداب على السباحة ودفع الغذاء نحو الفم، ومن هنا جاءت تسميتها بحاملة العجل.'
-},
-{
-chapter:'الدوارات – العجليات',
-title:'الجهاز الهضمي',
-model:'rotifer',
-focus:'digestive',
-text:'تمتلك الدوارات قناة هضمية لها فتحتان، الفم والشرج. وتساعد تراكيب البلعوم العضلي على معالجة الغذاء قبل انتقاله إلى الأمعاء.'
-},
-{
-chapter:'الدوارات – العجليات',
-title:'الأجهزة والاستجابة',
-model:'rotifer',
-focus:'nerves',
-text:'تستجيب الدوارات للمثيرات بواسطة تراكيب حسية في منطقة الرأس، وتعتمد على الانتشار في تبادل الغازات، وتتكاثر جنسيا.'
-}
+const $=id=>document.getElementById(id);
+const lessons=[
+['الديدان الأسطوانية','تركيب الجسم','round','body','الديدان الأسطوانية حيوانات ذات أجسام أسطوانية غير مقسمة ومدببة الطرفين. لها تناظر جانبي وتجويف جسمي كاذب. تعيش بعض أنواعها حرة وبعضها متطفلة.'],
+['الديدان الأسطوانية','التجويف الجسمي الكاذب','round','cavity','يحتوي جسم الدودة على تجويف جسمي كاذب مملوء بالسائل، يساعد على دعم الجسم وتوزيع المواد داخله.'],
+['الديدان الأسطوانية','التغذي والهضم','round','digestive','تتغذى الديدان الحرة على كائنات صغيرة ومواد عضوية، بينما تحصل الأنواع المتطفلة على غذائها من العائل. ولها قناة هضمية كاملة تبدأ بالفم وتنتهي بفتحة الشرج.'],
+['الديدان الأسطوانية','الدوران والتنفس','round','diffusion','ليس للديدان الأسطوانية جهاز دوران أو جهاز تنفس متخصص. ويتم تبادل الغازات عن طريق الانتشار.'],
+['الديدان الأسطوانية','الإخراج','round','excretion','تتخلص الديدان الأسطوانية من الفضلات الأيضية بواسطة تراكيب إخراجية تساعد أيضا على تنظيم الماء داخل الجسم.'],
+['الديدان الأسطوانية','الاستجابة للمثيرات','round','nerves','تمتلك الديدان الأسطوانية تراكيب عصبية تساعدها على الاستجابة للمثيرات مثل اللمس والمواد الكيميائية.'],
+['الديدان الأسطوانية','الحركة','round','movement','تتحرك الديدان الأسطوانية حركة منجلية نتيجة انقباض العضلات الطولية وانبساطها. ويعمل السائل داخل الجسم بوصفه هيكلا دعاميا مائيا.'],
+['الديدان الأسطوانية','التكاثر','round','reproduction','تتكاثر معظم الديدان الأسطوانية جنسيا، وتكون الذكور منفصلة عن الإناث، ويحدث الإخصاب داخليا.'],
+['تنوع الديدان الأسطوانية','الديدان الشعرية','trichinella','body','تسبب الديدان الشعرية مرض داء الشعرينات. تنتقل العدوى عند تناول لحوم مصابة غير مطهية جيدا. وتستقر اليرقات ملتفة داخل الأنسجة العضلية.'],
+['تنوع الديدان الأسطوانية','الديدان الخطافية','hook','mouth','تتميز الديدان الخطافية بمقدمة جسمها المنحنية. تخترق يرقاتها الجلد وتنتقل إلى الأمعاء، وتتغذى الديدان البالغة على الدم، وقد تسبب فقر الدم.'],
+['تنوع الديدان الأسطوانية','ديدان الإسكارس','ascaris','body','تعيش ديدان الإسكارس البالغة في الأمعاء. وتنتقل العدوى عند ابتلاع البيوض الموجودة في الطعام أو التربة الملوثة. وتكون الأنثى أكبر عادة من الذكر الذي يتميز بنهاية خلفية منحنية.'],
+['تنوع الديدان الأسطوانية','الديدان الدبوسية','pin','body','الديدان الدبوسية ديدان صغيرة بيضاء اللون. تتميز الأنثى بنهاية خلفية مدببة. وتضع بيوضها حول فتحة الشرج مما يسبب الحكة.'],
+['تنوع الديدان الأسطوانية','الديدان الفيلارية','filaria','body','الديدان الفيلارية ديدان رفيعة تشبه الخيوط. تنقل الحشرات بعض أنواعها إلى الإنسان. وقد تصيب الأوعية اللمفية وتسبب مرض داء الفيل.'],
+['الدوارات العجليات','تركيب الجسم','rotifer','body','الدوارات حيوانات مجهرية صغيرة تعيش معظم أنواعها في المياه العذبة. ولها تناظر جانبي وتجويف جسمي كاذب.'],
+['الدوارات العجليات','الحركة والتغذية','rotifer','cilia','توجد أهداب في مقدمة جسم الدوارات تبدو أثناء حركتها كأنها عجلات تدور. تساعد الأهداب على الحركة ودفع الغذاء نحو الفم.'],
+['الدوارات العجليات','الهضم','rotifer','digestive','تمتلك الدوارات قناة هضمية كاملة ذات فتحتين. وتوجد في البلعوم تراكيب عضلية تساعد على معالجة الغذاء قبل انتقاله إلى الأمعاء.'],
+['الدوارات العجليات','التكاثر','rotifer','reproduction','يمكن لإناث بعض أنواع الدوارات إنتاج أفراد جديدة من بيوض غير مخصبة. وتسمى هذه العملية التكاثر العذري.']
 ];
 
-const scene = new THREE.Scene();
-
-const camera = new THREE.PerspectiveCamera(
-42,innerWidth/innerHeight,0.1,100
-);
-camera.position.set(0,0,10);
-
-const renderer = new THREE.WebGLRenderer({
-alpha:true,
-antialias:true
-});
-
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(
-0xe8ffff,0x274759,3
-));
-
-const light = new THREE.DirectionalLight(
-0xffffff,3
-);
-light.position.set(4,6,8);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,100);
+camera.position.z=16;
+const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+$('stage').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x45616f,2.5));
+const light=new THREE.DirectionalLight(0xffffff,3);
+light.position.set(4,5,7);
 scene.add(light);
-
-const rim = new THREE.DirectionalLight(
-0x64ddff,2
-);
-rim.position.set(-4,2,-5);
+const rim=new THREE.DirectionalLight(0x89eaff,2);
+rim.position.set(-4,3,-5);
 scene.add(rim);
-
-const world = new THREE.Group();
-world.position.y=0.6;
+const world=new THREE.Group();
 scene.add(world);
+let shells=[],organs=[],cilia=[],particles=[];
+let current=0,activeModel='',focus='body';
+let stream=null,running=false,paused=false,finished=false;
+let timer=null,generation=0,utterance=null;
+let opacity=1;
 
-let organs=[];
-let shells=[];
-let cilia=[];
-let particles=[];
-let current=0;
-let paused=false;
-let running=false;
-let stream=null;
-let timer=null;
-let token=0;
-let anatomy=false;
-let targetAngle=0;
-let zoomTarget=10;
-
-function material(color,opacity=1){
-return new THREE.MeshPhysicalMaterial({
-color,
-roughness:.32,
-metalness:.02,
-transparent:opacity<1,
-opacity,
-clearcoat:.65,
-side:THREE.DoubleSide
+function mat(color){
+return new THREE.MeshStandardMaterial({
+color,roughness:.38,metalness:0,side:THREE.DoubleSide
 });
 }
 
 function sphere(x,y,z,sx,sy,sz,color){
-const m=new THREE.Mesh(
-new THREE.SphereGeometry(1,32,24),
-material(color)
-);
+const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat(color));
 m.position.set(x,y,z);
 m.scale.set(sx,sy,sz);
 world.add(m);
 return m;
 }
 
-function tube(points,radius,color,opacity=1){
-const curve=new THREE.CatmullRomCurve3(
-points.map(p=>new THREE.Vector3(...p))
-);
-const mesh=new THREE.Mesh(
-new THREE.TubeGeometry(curve,120,radius,16,false),
-material(color,opacity)
-);
-world.add(mesh);
-return mesh;
+function tube(points,r,color){
+const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+const m=new THREE.Mesh(new THREE.TubeGeometry(curve,80,r,12,false),mat(color));
+world.add(m);
+return m;
 }
 
-function register(mesh,key){
+function organ(mesh,key){
 mesh.userData.key=key;
-mesh.userData.origin=mesh.position.clone();
-organs.push(mesh);
 mesh.visible=false;
+organs.push(mesh);
 return mesh;
 }
 
-function taperedWorm(points,radius,color){
-const curve=new THREE.CatmullRomCurve3(
-points.map(p=>new THREE.Vector3(...p))
-);
-const count=120;
-const sides=24;
-const frames=curve.computeFrenetFrames(count,false);
-const vertices=[];
-const indices=[];
-
-for(let i=0;i<=count;i++){
-const u=i/count;
+function worm(points,r,color,power=.5){
+const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+const n=100,s=20;
+const frames=curve.computeFrenetFrames(n,false);
+const vertices=[],indices=[];
+for(let i=0;i<=n;i++){
+const u=i/n;
 const p=curve.getPointAt(u);
-const r=radius*Math.max(.035,
-Math.pow(Math.sin(Math.PI*u),.48)
-);
-
-for(let j=0;j<=sides;j++){
-const a=j/sides*Math.PI*2;
-const v=p.clone()
-.addScaledVector(frames.normals[i],r*Math.cos(a))
-.addScaledVector(frames.binormals[i],r*Math.sin(a));
+const radius=r*Math.max(.015,Math.pow(Math.sin(Math.PI*u),power));
+for(let j=0;j<=s;j++){
+const a=j/s*Math.PI*2;
+const v=p.clone().addScaledVector(frames.normals[i],radius*Math.cos(a)).addScaledVector(frames.binormals[i],radius*Math.sin(a));
 vertices.push(v.x,v.y,v.z);
 }
 }
-
-for(let i=0;i<count;i++){
-for(let j=0;j<sides;j++){
-const a=i*(sides+1)+j;
-const b=a+sides+1;
+for(let i=0;i<n;i++){
+for(let j=0;j<s;j++){
+const a=i*(s+1)+j,b=a+s+1;
 indices.push(a,b,a+1,b,b+1,a+1);
 }
 }
-
 const geo=new THREE.BufferGeometry();
-geo.setAttribute('position',
-new THREE.Float32BufferAttribute(vertices,3));
+geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
 geo.setIndex(indices);
 geo.computeVertexNormals();
-
-const mesh=new THREE.Mesh(geo,material(color));
+const mesh=new THREE.Mesh(geo,mat(color));
 world.add(mesh);
 shells.push(mesh);
 return mesh;
 }
 
 function clearModel(){
-for(const obj of [...world.children]){
-obj.geometry?.dispose();
-obj.material?.dispose();
-world.remove(obj);
+for(const m of [...world.children]){
+m.geometry?.dispose();
+m.material?.dispose();
+world.remove(m);
 }
-organs=[];
-shells=[];
-cilia=[];
-particles=[];
+shells=[];organs=[];cilia=[];particles=[];
 world.rotation.set(0,0,0);
+world.position.set(0,0,0);
 world.scale.setScalar(1);
 }
 
 function roundworm(){
-taperedWorm([
-[0,-2.6,0],
-[-.24,-1.5,0],
-[.14,-.3,0],
-[-.1,1.1,0],
-[0,2.6,0]
-],.42,0xe8c5a0);
-
-register(tube([
-[0,2.2,0],[0,1.7,0],[0,1.1,0]
-],.13,0xf4b34d),'digestive');
-
-register(tube([
-[0,1.1,0],[.1,.5,0],
-[-.1,-.5,0],[0,-2.2,0]
-],.10,0xe98638),'digestive');
-
-register(sphere(
-0,0,0,.30,1.8,.29,0x60d8f0
-),'cavity');
-
-register(tube([
-[-.24,1.6,0],[-.24,0,0],[-.12,-1.7,0]
-],.035,0x42b9ff),'excretion');
-
-register(tube([
-[.24,1.6,0],[.24,0,0],[.12,-1.7,0]
-],.035,0x42b9ff),'excretion');
-
-register(tube([
-[0,2,.27],[0,0,.30],[0,-2,.18]
-],.035,0xffdf52),'nerves');
-
-register(sphere(
-0,1.8,.18,.19,.15,.19,0xffdf52
-),'nerves');
-
-register(tube([
-[.15,1.3,0],[.24,.4,0],
-[-.16,-.4,0],[.18,-1.5,0]
-],.085,0xf58cb1),'reproduction');
-
-for(let i=0;i<4;i++){
-const a=i*Math.PI/2;
-register(tube([
-[.30*Math.cos(a),1.8,.30*Math.sin(a)],
-[.35*Math.cos(a),0,.35*Math.sin(a)],
-[.25*Math.cos(a),-1.8,.25*Math.sin(a)]
-],.055,0xcf6c58),'movement');
+worm([[0,2.4,0],[-.12,1.2,0],[.12,0,0],[-.12,-1.2,0],[0,-2.4,0]],.39,0xe6c4a1);
+const cavity=organ(sphere(0,0,0,.30,1.85,.29,0x5ed5e9),'cavity');
+cavity.material.transparent=true;
+cavity.material.opacity=.65;
+organ(tube([[0,2.2,0],[0,1.5,0],[.08,.8,0],[-.06,0,0],[0,-1,0],[0,-2.2,0]],.11,0xf2a43c),'digestive');
+organ(sphere(0,1.7,0,.19,.3,.18,0xe8a83c),'digestive');
+for(const side of [-1,1]){
+organ(tube([[side*.19,1.6,0],[side*.24,0,0],[side*.12,-1.7,0]],.045,0x4acaff),'excretion');
+}
+organ(tube([[0,2,.22],[0,0,.28],[0,-2,.15]],.035,0xffdf45),'nerves');
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.18,.045,12,32),mat(0xffdf45));
+ring.rotation.x=Math.PI/2;
+ring.position.y=1.65;
+world.add(ring);
+organ(ring,'nerves');
+organ(tube([[.12,1.3,0],[.2,.4,.1],[-.18,-.2,.1],[.16,-1.3,0]],.09,0xf185b1),'reproduction');
+for(let i=0;i<5;i++){
+const a=i/5*Math.PI*2;
+organ(tube([[.21*Math.cos(a),1.7,.21*Math.sin(a)],[.32*Math.cos(a),0,.32*Math.sin(a)],[.21*Math.cos(a),-1.7,.21*Math.sin(a)]],.045,0xcf6157),'movement');
 }
 }
 
 function trichinella(){
 const points=[];
-for(let i=0;i<=140;i++){
-const a=i/140*Math.PI*5.5;
-const r=.25+i/140*1.35;
-points.push([
-Math.cos(a)*r,
-Math.sin(a)*r,
-.13*Math.sin(a*.5)
-]);
+for(let i=0;i<=120;i++){
+const a=i/120*Math.PI*5.5;
+const r=.15+i/120*1.5;
+points.push([Math.cos(a)*r,Math.sin(a)*r,.1*Math.sin(a)]);
 }
-taperedWorm(points,.11,0xffe4c0);
-
-const capsule=sphere(
-0,0,-.15,1.95,1.95,.40,0xc26b78
-);
+worm(points,.11,0xffe5c4,.2);
+const capsule=sphere(0,0,-.15,1.95,1.95,.35,0xd17b8b);
 capsule.material.transparent=true;
-capsule.material.opacity=.18;
+capsule.material.opacity=.2;
 capsule.material.depthWrite=false;
+for(let i=0;i<7;i++){
+const y=-1.7+i*.55;
+const fiber=tube([[-2,y,-.5],[0,y+.15,-.5],[2,y,-.5]],.045,0xb85862);
+fiber.material.transparent=true;
+fiber.material.opacity=.45;
+}
 }
 
 function hookworm(){
-taperedWorm([
-[-.7,-2.3,0],
-[-.4,-1.4,0],
-[.2,-.3,0],
-[.5,1,0],
-[.1,1.9,0],
-[-.7,2,0],
-[-1,1.5,0]
-],.27,0xe1a27c);
-
-const mouth=sphere(
--1,1.5,0,.24,.22,.23,0x9d6251
-);
-mouth.userData.key='mouth';
-
-sphere(-1,1.48,.18,.10,.11,.06,0x43251e);
-
+worm([[-.3,-2.2,0],[-.2,-1.2,0],[.3,0,0],[.6,1.2,0],[.2,1.9,0],[-.5,1.9,0],[-.8,1.45,0]],.25,0xdba57e);
+sphere(-.8,1.45,0,.18,.18,.18,0xa36c52);
+sphere(-.8,1.45,.14,.10,.10,.04,0x402820);
 for(let i=0;i<3;i++){
-const tooth=new THREE.Mesh(
-new THREE.ConeGeometry(.045,.15,12),
-material(0xfff3d7)
-);
-tooth.position.set(-1.09+i*.09,1.55,.22);
+const tooth=new THREE.Mesh(new THREE.ConeGeometry(.035,.12,12),mat(0xfff3d8));
+tooth.position.set(-.87+i*.07,1.49,.18);
 tooth.rotation.z=Math.PI;
 world.add(tooth);
 }
 }
 
 function ascaris(){
-taperedWorm([
-[-1.1,-2.5,0],[-1.3,-1.3,0],
-[-.9,0,0],[-1.1,1.3,0],[-.8,2.5,0]
-],.30,0xf1c6a4);
-
-taperedWorm([
-[.7,2,0],[.9,.8,0],[.6,-.4,0],
-[.9,-1.6,0],[1.4,-1.8,0],[1.5,-1.2,0]
-],.19,0xdca383);
+worm([[-1,-2.3,0],[-1.2,-1,0],[-.8,0,0],[-1,1.3,0],[-.8,2.3,0]],.28,0xf1c7a6);
+worm([[.7,1.9,0],[.9,.7,0],[.6,-.5,0],[.9,-1.5,0],[1.4,-1.7,0],[1.5,-1.2,0]],.19,0xd8a183);
 }
 
 function pinworm(){
-taperedWorm([
-[0,2.3,0],[.13,1.2,0],
-[-.12,.2,0],[.08,-1,0],[0,-2.8,0]
-],.17,0xf5e9d9);
+worm([[0,2.1,0],[.1,1,0],[-.1,0,0],[.08,-1,0],[0,-2.5,0]],.16,0xfff2df,.7);
 }
 
 function filaria(){
@@ -469,406 +243,263 @@ for(let j=0;j<3;j++){
 const points=[];
 for(let i=0;i<=100;i++){
 const t=i/100;
-points.push([
-Math.sin(t*11+j*2)*.65+(j-1)*.65,
--2.5+t*5,
-Math.cos(t*10+j)*.3
-]);
+points.push([Math.sin(t*10+j*2)*.6+(j-1)*.65,-2.2+t*4.4,Math.cos(t*9+j)*.25]);
 }
-taperedWorm(points,.065,0xf3ddc2);
+worm(points,.065,0xffe2c2,.2);
 }
 }
 
 function rotifer(){
-const body=sphere(
-0,-.1,0,.83,1.65,.58,0x8adbd1
-);
-shells.push(body);
-
-sphere(0,1.45,0,.63,.50,.42,0x9ce6dc);
-sphere(0,-1.8,0,.22,.58,.24,0x79c9bd);
-
-tube([
-[0,-1.9,0],[-.26,-2.4,0]
-],.075,0x8bd4cb);
-
-tube([
-[0,-1.9,0],[.26,-2.4,0]
-],.075,0x8bd4cb);
-
+shells.push(sphere(0,-.1,0,.82,1.5,.57,0x8ddfd4));
+shells.push(sphere(0,1.3,0,.64,.43,.42,0xa5e9dc));
+sphere(0,-1.65,0,.22,.45,.22,0x8bd5cc);
+tube([[0,-1.8,0],[-.23,-2.25,0]],.07,0x8bd5cc);
+tube([[0,-1.8,0],[.23,-2.25,0]],.07,0x8bd5cc);
 for(let j=0;j<2;j++){
-const cx=j===0?-.39:.39;
-
-const ring=new THREE.Mesh(
-new THREE.TorusGeometry(.37,.07,12,48),
-material(0xc6fff1)
-);
+const cx=j===0?-.38:.38;
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.06,12,36),mat(0xd1fff2));
 ring.rotation.x=Math.PI/2;
-ring.position.set(cx,1.85,0);
+ring.position.set(cx,1.7,0);
 world.add(ring);
+for(let i=0;i<28;i++){
+const a=i/28*Math.PI*2;
+cilia.push(sphere(cx+Math.cos(a)*.35,1.88,Math.sin(a)*.35,.025,.20,.025,0xe3fff7));
+}
+}
+organ(sphere(0,1,.12,.26,.3,.22,0xf3b75d),'digestive');
+organ(sphere(0,.25,.1,.38,.5,.3,0xe5a052),'digestive');
+organ(tube([[0,.1,.15],[.1,-.5,.15],[0,-1.1,.15]],.12,0xf4a65c),'digestive');
+organ(sphere(.27,-.65,.12,.24,.36,.24,0xe99ab8),'reproduction');
+}
 
-for(let i=0;i<36;i++){
-const a=i/36*Math.PI*2;
-const x=cx+Math.cos(a)*.38;
-const z=Math.sin(a)*.38;
-const c=sphere(
-x,2.03,z,.026,.24,.026,0xe1fff8
-);
-cilia.push(c);
+function makeParticles(){
+for(let i=0;i<25;i++){
+particles.push(sphere((Math.random()-.5)*3,(Math.random()-.5)*4,(Math.random()-.5)*2,.035,.035,.035,0x80f3ff));
 }
 }
 
-register(sphere(
-0,1.15,.15,.28,.34,.24,0xf5bd65
-),'digestive');
-
-register(sphere(
-0,.25,.12,.39,.55,.32,0xe5a352
-),'digestive');
-
-register(tube([
-[0,.1,.15],[.12,-.6,.15],[0,-1.2,.15]
-],.13,0xf4a65c),'digestive');
-
-register(sphere(
-0,1.4,.40,.10,.10,.10,0x442c3c
-),'nerves');
-
-register(sphere(
-.3,-.65,.15,.22,.38,.22,0xe79ab9
-),'reproduction');
+function fitCamera(){
+const w=$('stage').clientWidth,h=$('stage').clientHeight;
+if(!w||!h)return;
+renderer.setSize(w,h,false);
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+const box=new THREE.Box3().setFromObject(world);
+if(box.isEmpty())return;
+const radius=box.getBoundingSphere(new THREE.Sphere()).radius;
+const v=THREE.MathUtils.degToRad(camera.fov/2);
+const a=Math.min(v,Math.atan(Math.tan(v)*camera.aspect));
+camera.position.z=Math.max(8,radius/Math.sin(a)*1.35);
 }
-
-function diffusionParticles(){
-for(let i=0;i<35;i++){
-const m=sphere(
-(Math.random()-.5)*3,
-(Math.random()-.5)*5,
-(Math.random()-.5)*2,
-.035,.035,.035,0x79eaff
-);
-particles.push(m);
-}
-}
-
-let activeModel='';
 
 function buildModel(name){
 clearModel();
-
-if(name==='round')roundworm();
-if(name==='trichinella')trichinella();
-if(name==='hook')hookworm();
-if(name==='ascaris')ascaris();
-if(name==='pin')pinworm();
-if(name==='filaria')filaria();
-if(name==='rotifer')rotifer();
-
+const models={round:roundworm,trichinella:trichinella,hook:hookworm,ascaris:ascaris,pin:pinworm,filaria:filaria,rotifer:rotifer};
+models[name]();
 activeModel=name;
+fitCamera();
 }
 
-function focusPart(key){
-anatomy=[
-'cavity','digestive','excretion',
-'nerves','reproduction','movement'
-].includes(key);
-
+function setFocus(key){
+focus=key;
+const internal=['cavity','digestive','excretion','nerves','movement','reproduction'].includes(key);
+opacity=internal?.13:1;
 for(const shell of shells){
 shell.material.transparent=true;
-shell.material.depthWrite=!anatomy;
+shell.material.depthWrite=!internal;
 }
-
-for(const organ of organs){
-organ.visible=anatomy&&organ.userData.key===key;
-}
-
-for(const p of particles){
-p.visible=false;
-}
-
+for(const m of organs)m.visible=internal&&m.userData.key===key;
+particles.forEach(m=>m.visible=false);
 if(key==='diffusion'){
-if(!particles.length)diffusionParticles();
-particles.forEach(p=>p.visible=true);
+if(!particles.length)makeParticles();
+particles.forEach(m=>m.visible=true);
 }
-
-zoomTarget=key==='mouth'||key==='cilia'?8:10;
-targetAngle=anatomy?.45:0;
-
-const names={
-body:'الشكل الخارجي',
-cavity:'التجويف الجسمي الكاذب',
-digestive:'الجهاز الهضمي',
-excretion:'التراكيب الإخراجية',
-nerves:'الجهاز العصبي والاستجابة',
-movement:'العضلات الطولية',
-reproduction:'التكاثر',
-diffusion:'الانتشار',
-mouth:'مقدمة الجسم والفم',
-cilia:'حلقتا الأهداب'
-};
-
+const names={body:'الشكل الخارجي',cavity:'التجويف الجسمي الكاذب',digestive:'الجهاز الهضمي',excretion:'التراكيب الإخراجية',nerves:'الجهاز العصبي',movement:'العضلات الطولية',reproduction:'التكاثر',diffusion:'الانتشار',cilia:'الأهداب',mouth:'مقدمة الجسم والفم'};
 $('label').textContent=names[key]||'';
 }
 
 function stopSpeech(){
+generation++;
 clearTimeout(timer);
-token++;
-if('speechSynthesis' in window){
-speechSynthesis.cancel();
-}
+if(window.speechSynthesis)speechSynthesis.cancel();
+utterance=null;
 }
 
-function scheduleNext(text){
-const myToken=token;
-const duration=Math.max(
-8000,text.split(/\s+/).length*550
-);
-timer=setTimeout(()=>{
-if(myToken===token&&!paused)advance();
-},duration);
-}
-
-function narrate(text){
+function speak(text){
 stopSpeech();
-const myToken=token;
-
-if(!('speechSynthesis' in window)){
-scheduleNext(text);
-return;
+const id=generation;
+let completed=false;
+function done(){
+if(completed||id!==generation)return;
+completed=true;
+clearTimeout(timer);
+timer=setTimeout(()=>{
+if(running&&!paused)advance();
+},1800);
 }
-
+function fail(){
+if(completed||id!==generation)return;
+completed=true;
+clearTimeout(timer);
+paused=true;
+$('pause').textContent='متابعة';
+$('sound').textContent='تعذر تشغيل الصوت العربي. افتحي الموقع في Chrome وتأكدي من توفر صوت عربي في إعدادات تحويل النص إلى كلام.';
+}
+if(!window.speechSynthesis){fail();return;}
 const voices=speechSynthesis.getVoices();
-const voice=voices.find(v=>v.lang==='ar-SA')
-||voices.find(v=>v.lang.startsWith('ar'));
-
-if(!voice){
-scheduleNext(text);
-return;
-}
-
-const utterance=new SpeechSynthesisUtterance(text);
+const voice=voices.find(v=>v.lang==='ar-SA')||voices.find(v=>v.lang.toLowerCase().startsWith('ar'));
+utterance=new SpeechSynthesisUtterance(text);
 utterance.lang='ar-SA';
-utterance.voice=voice;
+if(voice)utterance.voice=voice;
 utterance.rate=.88;
-utterance.pitch=1;
-
-utterance.onend=()=>{
-if(myToken!==token||paused)return;
-timer=setTimeout(advance,1600);
+utterance.volume=1;
+utterance.onstart=()=>{
+if(id!==generation)return;
+$('sound').textContent='الشرح الصوتي يعمل';
+clearTimeout(timer);
+timer=setTimeout(fail,Math.max(45000,text.length*250));
 };
-
-utterance.onerror=()=>{
-if(myToken===token&&!paused)scheduleNext(text);
-};
-
+utterance.onend=done;
+utterance.onerror=fail;
+$('sound').textContent='جاري تشغيل الصوت...';
+timer=setTimeout(fail,10000);
+speechSynthesis.resume();
 speechSynthesis.speak(utterance);
 }
 
 function showLesson(i){
 if(!running)return;
 stopSpeech();
-current=i;
-paused=false;
-$('pause').textContent='إيقاف مؤقت';
-
-const lesson=lessons[i];
-
-if(activeModel!==lesson.model){
-buildModel(lesson.model);
-}
-
-focusPart(lesson.focus);
-
-$('chapter').textContent=lesson.chapter;
-$('heading').textContent=lesson.title;
-$('description').textContent=lesson.text;
-$('counter').textContent=
-`المشهد ${i+1} من ${lessons.length}`;
-
-$('bar').style.width=
-`${(i+1)/lessons.length*100}%`;
-
-narrate(lesson.text);
+current=i;paused=false;finished=false;
+const l=lessons[i];
+if(activeModel!==l[2])buildModel(l[2]);
+setFocus(l[3]);
+$('chapter').textContent=l[0];
+$('heading').textContent=l[1];
+$('description').textContent=l[4];
+$('counter').textContent=`المشهد ${i+1} من ${lessons.length}`;
+$('bar').style.width=`${(i+1)/lessons.length*100}%`;
+$('pause').textContent='إيقاف';
+requestAnimationFrame(fitCamera);
+speak(l[4]);
 }
 
 function advance(){
 if(!running||paused)return;
-
 if(current<lessons.length-1){
 showLesson(current+1);
 }else{
 stopSpeech();
-anatomy=false;
-organs.forEach(m=>m.visible=false);
-$('heading').textContent='أحسنت! انتهت الرحلة';
-$('description').textContent=
-'تعرفنا على خصائص الديدان الأسطوانية وتنوعها، ثم استكشفنا الدوارات وأجهزتها.';
-$('label').textContent='نهاية الرحلة التعليمية';
+finished=true;paused=true;
+setFocus('body');
+$('heading').textContent='انتهت الرحلة التعليمية';
+$('description').textContent='تعرفنا على الديدان الأسطوانية وأنواعها المختلفة ثم استكشفنا عالم الدوارات.';
+$('sound').textContent='';
 $('pause').textContent='إعادة الرحلة';
-paused=true;
 }
 }
 
 async function start(){
+$('start').disabled=true;
 $('message').textContent='جاري تشغيل الكاميرا...';
-
 try{
+if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera unavailable');
+if(window.speechSynthesis){
+speechSynthesis.getVoices();
+speechSynthesis.resume();
+}
 stream=await navigator.mediaDevices.getUserMedia({
-video:{
-facingMode:{ideal:'environment'},
-width:{ideal:1280},
-height:{ideal:720}
-},
+video:{facingMode:{ideal:'environment'},width:{ideal:960},height:{ideal:540}},
 audio:false
 });
-
-$('camera').srcObject=stream;
-await $('camera').play();
-
-stream.getVideoTracks().forEach(track=>{
-track.addEventListener('ended',cameraLost);
-});
-
-running=true;
+$('video').srcObject=stream;
+await $('video').play();
+stream.getVideoTracks().forEach(track=>track.addEventListener('ended',cameraLost));
 $('intro').classList.add('hidden');
-$('top').classList.remove('hidden');
-$('panel').classList.remove('hidden');
-$('label').classList.remove('hidden');
-
-showLesson(0);
-
-}catch(error){
-$('message').textContent=
-'يجب السماح باستخدام الكاميرا لبدء الرحلة. تحققي من أذونات المتصفح ثم حاولي مرة أخرى.';
+$('app').classList.remove('hidden');
+running=true;
+requestAnimationFrame(()=>showLesson(0));
+}catch(e){
+stream?.getTracks().forEach(t=>t.stop());
+$('message').textContent='يجب السماح بالكاميرا. افتحي الموقع في Chrome وتحققي من الأذونات.';
+}finally{
+$('start').disabled=false;
 }
 }
 
 function cameraLost(){
 running=false;
 stopSpeech();
+$('app').classList.add('hidden');
 $('intro').classList.remove('hidden');
-$('panel').classList.add('hidden');
-$('top').classList.add('hidden');
-$('label').classList.add('hidden');
-$('message').textContent=
-'توقفت الكاميرا. أعيدي تشغيلها لمتابعة التجربة.';
+$('message').textContent='توقفت الكاميرا. أعيدي تشغيلها لمتابعة الرحلة.';
 }
 
 $('start').onclick=start;
-
+$('prev').onclick=()=>showLesson(Math.max(0,current-1));
 $('next').onclick=()=>{
-if(current<lessons.length-1){
-showLesson(current+1);
-}
+if(current<lessons.length-1)showLesson(current+1);
 };
-
-$('prev').onclick=()=>{
-showLesson(Math.max(0,current-1));
-};
-
-$('repeat').onclick=()=>{
-showLesson(current);
-};
-
+$('repeat').onclick=()=>showLesson(current);
 $('pause').onclick=()=>{
-if($('heading').textContent==='أحسنت! انتهت الرحلة'){
-showLesson(0);
-return;
-}
-
-if(paused){
-showLesson(current);
-}else{
+if(finished){showLesson(0);return;}
+if(paused){showLesson(current);}
+else{
 paused=true;
 stopSpeech();
 $('pause').textContent='متابعة';
+$('sound').textContent='الشرح متوقف مؤقتا';
 }
 };
 
-let drag=false;
-let lastX=0;
+window.addEventListener('resize',fitCamera);
+if(window.ResizeObserver)new ResizeObserver(fitCamera).observe($('stage'));
 
-renderer.domElement.addEventListener(
-'pointerdown',e=>{
-drag=true;
-lastX=e.clientX;
-}
-);
-
-renderer.domElement.addEventListener(
-'pointermove',e=>{
-if(drag){
-targetAngle+=(e.clientX-lastX)*.012;
-lastX=e.clientX;
-}
-}
-);
-
-window.addEventListener(
-'pointerup',()=>drag=false
-);
-
-window.addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+let dragging=false,lastX=0,angle=0;
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointerdown',e=>{
+dragging=true;lastX=e.clientX;
 });
+renderer.domElement.addEventListener('pointermove',e=>{
+if(dragging){angle+=(e.clientX-lastX)*.012;lastX=e.clientX;}
+});
+window.addEventListener('pointerup',()=>dragging=false);
+window.addEventListener('pointercancel',()=>dragging=false);
 
 renderer.setAnimationLoop(ms=>{
 const t=ms*.001;
-
 if(running&&stream){
-const live=stream.getVideoTracks().some(
-track=>track.readyState==='live'
-);
+const live=stream.getVideoTracks().some(track=>track.readyState==='live'&&track.enabled);
 if(!live)cameraLost();
 }
-
-if(running&&!paused){
-
-world.rotation.y+=
-(targetAngle-world.rotation.y)*.035;
-
-world.position.y=.7+Math.sin(t*1.5)*.12;
-
-world.rotation.z=
-Math.sin(t*1.8)*
-(lessons[current].focus==='movement'?.28:.06);
-
-camera.position.z+=
-(zoomTarget-camera.position.z)*.035;
-
+if(running){
 for(const shell of shells){
-const opacity=anatomy?.12:1;
-shell.material.opacity+=
-(opacity-shell.material.opacity)*.045;
+shell.material.opacity+=(opacity-shell.material.opacity)*.06;
 }
-
-for(const organ of organs){
-if(organ.visible){
-organ.material.emissive.setHex(0x224444);
-organ.material.emissiveIntensity=
-.5+Math.sin(t*3)*.2;
+if(!paused){
+world.rotation.y+=(angle+Math.sin(t*.6)*.22-world.rotation.y)*.035;
+world.rotation.z=Math.sin(t*1.6)*(focus==='movement'?.23:.045);
+world.position.y=Math.sin(t*1.3)*.08;
+for(const m of organs){
+if(m.visible){
+m.material.emissive.setHex(0x224444);
+m.material.emissiveIntensity=.35+Math.sin(t*3)*.15;
 }
 }
-
 cilia.forEach((m,i)=>{
-m.rotation.z=Math.sin(t*14+i*.5)*.65;
-m.rotation.x=Math.cos(t*14+i*.5)*.35;
+m.rotation.z=Math.sin(t*12+i*.4)*.65;
+m.rotation.x=Math.cos(t*12+i*.4)*.3;
 });
-
-particles.forEach((p,i)=>{
-if(p.visible){
-p.position.x=Math.sin(t+i)*1.5;
-p.position.z=Math.cos(t+i)*.8;
+particles.forEach((m,i)=>{
+if(m.visible){
+m.position.x=Math.sin(t+i)*1.2;
+m.position.z=Math.cos(t+i)*.7;
 }
 });
-
 }
-
+}
 renderer.render(scene,camera);
 });
-
 </script>
 </body>
 </html>
